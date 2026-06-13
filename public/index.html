@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<
+</head>
+<body>
+    <table width="100%" cellpadding="8">
+        <tr>
+            <td colspan="2">
+                <table>
+<tr>
+<td>
+<img src="/logo.png" width="140">
+</td>
+
+<td>
+<h3>PostSpace, Space of Personality.</h3>
+</td>
+</tr>
+</table>
+                <div id="authBar" class="small"></div>
+                <hr>
+            </td>
+        </tr>
+        <tr>
+            <td width="180" valign="top">
+                <div class="box">
+                    <b>Navigation</b>
+                    <hr>
+                    <a class="navlink" href="/">Home</a>
+                    <a class="navlink" href="/upload.html">Upload</a>
+                    <a class="navlink" href="/login.html">Login</a>
+                    <a class="navlink" href="/register.html">Register</a>
+                </div>
+
+                <div class="box">
+                    <b>About</b>
+                    <hr>
+                    A tiny, experimental video page.
+                </div>
+            </td>
+            <td valign="top">
+                <div class="box">
+                    <b>Latest Videos</b>
+                </div>
+                <div id="videos"></div>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+        function esc(text) {
+            return String(text)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        fetch("/api/me")
+            .then(r => r.json())
+            .then(data => {
+                const authBar = document.getElementById("authBar");
+                if (data.loggedIn) {
+                    authBar.innerHTML = `
+                        Logged in as <b>${esc(data.user.username)}</b>
+                        |
+                        <a href="/profile.html?user=${encodeURIComponent(data.user.username)}">My Profile</a>
+                        |
+                        <form action="/logout" method="post" style="display:inline;">
+                            <button type="submit">Logout</button>
+                        </form>
+                    `;
+                } else {
+                    authBar.innerHTML = `
+                        You are not logged in.
+                        <a href="/login.html">Login</a>
+                        or
+                        <a href="/register.html">Register</a>
+                    `;
+                }
+            });
+
+        fetch("/api/videos")
+            .then(r => r.json())
+            .then(videos => {
+                const holder = document.getElementById("videos");
+
+                if (!videos.length) {
+                    holder.innerHTML = '<div class="box">No videos.</div>';
+                    return;
+                }
+
+                holder.innerHTML = videos.map(video => `
+                    <div class="box">
+                        <table width="100%" cellpadding="4">
+                            <tr>
+                                <td>
+                                    <b><a href="/watch.html?id=${video.id}">${esc(video.title)}</a></b>
+                                    <div class="small">
+                                        by <a href="/profile.html?user=${encodeURIComponent(video.username)}">${esc(video.username)}</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <video width="480" controls>
+                                        <source src="/videos/${encodeURIComponent(video.filename)}">
+                                    </video>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="small">
+                                    Views: ${video.views}
+                                    &nbsp;|&nbsp;
+                                    Likes: ${video.likes}
+                                    &nbsp;|&nbsp;
+                                    Comments: ${video.commentCount}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                `).join("");
+            })
+            .catch(() => {
+                document.getElementById("videos").innerHTML = '<div class="box">Could not load videos.</div>';
+            });
+    </script>
+</body>
+</html>

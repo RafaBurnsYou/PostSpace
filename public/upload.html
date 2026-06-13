@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Upload - PostSpace</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <h1>Upload Video</h1>
+    <p><a href="/">Back to Home</a></p>
+
+    <div class="box">
+        <form action="/upload" method="post" enctype="multipart/form-data">
+            <p>
+                Title:<br>
+                <input type="text" name="title" required>
+            </p>
+
+            <p>
+                Video file:<br>
+                <input type="file" name="video" required>
+            </p>
+
+            <p>
+                <button type="submit">Upload</button>
+            </p>
+        </form>
+    </div>
+</body>
+</html>

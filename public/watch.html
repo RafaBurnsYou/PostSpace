@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Watch - PostSpace</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <p><a href="/">Back to Home</a></p>
+
+    <div class="box">
+        <h1 id="title">Loading...</h1>
+        <div id="meta" class="small"></div>
+        <video id="player" width="640" controls></video>
+        <p id="likeRow"></p>
+        <div id="status" class="small"></div>
+    </div>
+
+    <div class="box">
+        <h2>Comments</h2>
+        <div id="commentNotice" class="small"></div>
+
+        <form id="commentForm">
+            <p>
+                <textarea id="commentText" rows="4" placeholder="Write a comment..."></textarea>
+            </p>
+            <p>
+                <button type="submit">Post Comment</button>
+            </p>
+        </form>
+
+        <div id="comments"></div>
+    </div>
+
+    <script>
+        function esc(text) {
+            return String(text)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        const params = new URLSearchParams(location.search);
+        const id = params.get("id");
+
+        const titleEl = document.getElementById("title");
+        const metaEl = document.getElementById("meta");
+        const playerEl = document.getElementById("player");
+        const likeRowEl = document.getElementById("likeRow");
+        const commentsEl = document.getElementById("comments");
+        const statusEl = document.getElementById("status");
+        const commentNoticeEl = document.getElementById("commentNotice");
+        const commentForm = document.getElementById("commentForm");
+        const commentText = document.getElementById("commentText");
+
+        if (!id) {
+            titleEl.textContent = "No video selected.";
+            document.getElementById("likeRow").innerHTML = "";
+            commentForm.style.display = "none";
+            commentsEl.innerHTML = "<p>Pick a video from the homepage.</p>";
+        } else {
+            let currentVideo = null;
+            let me = null;
+
+            function renderLikeButton() {
+                if (!me || !me.loggedIn) {
+                    likeRowEl.innerHTML = `
+                        <span class="small">Login to like this video.</span>
+                    `;
+                    return;
+                }
+
+                const label = currentVideo && currentVideo.likedByMe ? "Unlike" : "Like";
+                likeRowEl.innerHTML = `
+                    <button id="likeBtn" type="button">${label}</button>
+                    <span class="small">Likes: <span id="likeCount">${currentVideo.likes}</span></span>
+                `;
+
+                document.getElementById("likeBtn").addEventListener("click", async () => {
+                    const res = await fetch(`/api/videos/${id}/like`, {
+                        method: "POST"
+                    });
+
+                    if (res.status === 401) {
+                        alert("Please log in first.");
+                        return;
+                    }
+
+                    const data = await res.json();
+                    currentVideo.likes = data.likes;
+                    currentVideo.likedByMe = data.liked;
+                    renderLikeButton();
+                });
+            }
+
+            function renderComments(comments) {
+                if (!comments.length) {
+                    commentsEl.innerHTML = "<p>No comments yet.</p>";
+                    return;
+                }
+
+                commentsEl.innerHTML = comments.map(c => `
+                    <div class="box">
+                        <b><a href="/profile.html?user=${encodeURIComponent(c.username)}">${esc(c.username)}</a></b>
+                        <div class="small">${esc(c.created_at)}</div>
+                        <p>${esc(c.content)}</p>
+                    </div>
+                `).join("");
+            }
+
+            function loadComments() {
+                return fetch(`/api/videos/${id}/comments`)
+                    .then(r => r.json())
+                    .then(renderComments);
+            }
+
+            fetch("/api/me")
+                .then(r => r.json())
+                .then(data => {
+                    me = data;
+                    if (data.loggedIn) {
+                        commentNoticeEl.innerHTML = `Posting as <b>${esc(data.user.username)}</b>.`;
+                        commentForm.style.display = "block";
+                    } else {
+                        commentNoticeEl.innerHTML = `Login to post comments.`;
+                        commentForm.style.display = "none";
+                    }
+                });
+
+            fetch(`/api/videos/${id}`)
+                .then(r => r.json())
+                .then(video => {
+                    if (video.error) {
+                        titleEl.textContent = "Video not found.";
+                        commentForm.style.display = "none";
+                        commentsEl.innerHTML = "";
+                        return;
+                    }
+
+                    currentVideo = video;
+
+                    titleEl.textContent = video.title;
+                    metaEl.innerHTML = `
+                        Uploaded by <a href="/profile.html?user=${encodeURIComponent(video.username)}">${esc(video.username)}</a>
+                        |
+                        Views: ${video.views}
+                        |
+                        Likes: ${video.likes}
+                        |
+                        Posted: ${esc(video.created_at)}
+                    `;
+                    playerEl.src = `/videos/${encodeURIComponent(video.filename)}`;
+                    renderLikeButton();
+                    loadComments();
+                });
+
+            commentForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+
+                const content = commentText.value.trim();
+                if (!content) return;
+
+                const res = await fetch(`/api/videos/${id}/comments`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ content })
+                });
+
+                if (res.status === 401) {
+                    alert("Please log in first.");
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert("Could not post comment.");
+                    return;
+                }
+
+                commentText.value = "";
+                loadComments();
+            });
+        }
+    </script>
+</body>
+</html>

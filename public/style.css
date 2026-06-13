@@ -1,0 +1,58 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    color: #000000;
+    margin: 20px;
+}
+
+a {
+    color: blue;
+    text-decoration: underline;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #000000;
+    margin: 10px 0;
+}
+
+.box {
+    border: 1px solid #000000;
+    padding: 10px;
+    margin-bottom: 12px;
+    background: #ffffff;
+}
+
+input, textarea, button, select {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+input[type="text"],
+input[type="password"] {
+    width: 280px;
+}
+
+textarea {
+    width: 100%;
+    max-width: 600px;
+}
+
+video {
+    max-width: 100%;
+    border: 1px solid #000000;
+    background: #000000;
+}
+
+.small {
+    font-size: 12px;
+}
+
+.navlink {
+    display: block;
+    margin: 3px 0;
+}
+
+table {
+    border-collapse: collapse;
+}
